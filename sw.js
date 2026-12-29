@@ -8,5 +8,5 @@ self.addEventListener('fetch', e => {
 });
 async function trae(e, url, clave) {
   const c = await caches.open(CACHE), vieja = await c.match(clave), red = fetch(url, { cache: 'no-cache' }).then(async r => { if (!r.ok) throw Error(r.status); await c.put(clave, r.clone()); return r; });
-  e.waitUntil(red.catch(() => {})); return vieja ? Promise.race([red.catch(() => vieja), new Promise(ok => setTimeout(ok, 3000, vieja))]) : red;
+  e.waitUntil(red.catch(() => {})); return vieja && !new URL(url).searchParams.has('nueva') /* al actualizar desde la pausa, solo vale lo nuevo */ ? Promise.race([red.catch(() => vieja), new Promise(ok => setTimeout(ok, 3000, vieja))]) : red;
 }
