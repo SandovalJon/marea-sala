@@ -4,8 +4,10 @@ self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sala-blanca-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), root = new URL('./', self.location); if (e.request.method !== 'GET' || u.origin !== root.origin || !u.pathname.startsWith(root.pathname)) return;
+  if (/^cd\d+\.bin$/.test(u.pathname.slice(root.pathname.length))) return e.respondWith(disco(e.request)); /* las canciones: no cambian, se guardan la primera vez */
   const n = u.pathname.slice(root.pathname.length).replace(/^index\.html$/, '') || './'; if (FILES.includes(n)) e.respondWith(trae(e, u.href, new URL(n, root).href));
 });
+async function disco(q) { const c = await caches.open(CACHE), k = q.url.split('?')[0], v = await c.match(k); if (v) return v; const r = await fetch(q); if (r.ok) await c.put(k, r.clone()).catch(() => {}); return r; }
 async function trae(e, url, clave) {
   const c = await caches.open(CACHE), vieja = await c.match(clave), red = fetch(url, { cache: 'no-cache' }).then(async r => { if (!r.ok) throw Error(r.status); await c.put(clave, r.clone()); return r; });
   e.waitUntil(red.catch(() => {})); return vieja && !new URL(url).searchParams.has('nueva') /* al actualizar desde la pausa, solo vale lo nuevo */ ? Promise.race([red.catch(() => vieja), new Promise(ok => setTimeout(ok, 3000, vieja))]) : red;
