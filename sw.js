@@ -1,7 +1,7 @@
 // La sala como app. Con internet, siempre lo más nuevo; sin internet (o si tarda demasiado), la última copia. sala.bin se guarda tal cual, cifrada.
 const CACHE = 'sala-blanca-1', FILES = ['./', 'puerta.js', 'sala.bin', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png'];   // el nombre no puede empezar por «marea-»: el juego borra esas copias
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sala-blanca-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sala-blanca-') && k !== CACHE).map(k => caches.delete(k)))).then(() => caches.open(CACHE)).then(c => Promise.all([1, 2, 3].map(n => c.delete(new URL('cd' + n + '.bin', self.location).href)))) /* los discos quitados en la 7.2 */.then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), root = new URL('./', self.location); if (e.request.method !== 'GET' || u.origin !== root.origin || !u.pathname.startsWith(root.pathname)) return;
   if (/^cd\d+\.bin$/.test(u.pathname.slice(root.pathname.length))) return e.respondWith(disco(e.request)); /* las canciones: no cambian, se guardan la primera vez */
